@@ -3,66 +3,72 @@ Transform: AWS::Serverless-2016-10-31
 Description: 'Serverless API with custom Lambda authorizer'
 
 Globals:
-  Function:
-    Timeout: 30
-    Runtime: python3.13
+    Function:
+        Timeout: 30
+        Runtime: python3.13
 
 Resources:
-  # Custom Lambda Authorizer
-  CustomAuthorizer:
-    Type: AWS::Serverless::Function
-    Properties:
-      CodeUri: src/authorizer/
-      Handler: lambda_function.lambda_handler
-      Runtime: python3.13
+    # Custom Lambda Authorizer
+    CustomAuthorizer:
+        Type: AWS::Serverless::Function
+        Properties:
+            CodeUri: src/authorizer/
+            Handler: lambda_function.lambda_handler
+            Runtime: python3.13
 
-  # Hello World Lambda Function
-  HelloWorldFunction:
-    Type: AWS::Serverless::Function
-    Properties:
-      CodeUri: src/hello/
-      Handler: lambda_function.lambda_handler
-      Runtime: python3.13
-      Events:
-        HelloWorldApi:
-          Type: Api
-          Properties:
-            RestApiId: !Ref ApiGateway
-            Path: /hello
-            Method: get
+    # Hello World Lambda Function
+    HelloWorldFunction:
+        Type: AWS::Serverless::Function
+        Properties:
+            CodeUri: src/hello/
+            Handler: lambda_function.lambda_handler
+            Runtime: python3.13
+            Events:
+                HelloWorldApi:
+                    Type: Api
+                    Properties:
+                        RestApiId: !Ref ApiGateway
+                        Path: /hello
+                        Method: get
 
-  # API Gateway
-  ApiGateway:
-    Type: AWS::Serverless::Api
-    Properties:
-      StageName: prod
-      Auth:
-        DefaultAuthorizer: CustomAuthorizer
-        Authorizers:
-          CustomAuthorizer:
-            FunctionArn: !GetAtt CustomAuthorizer.Arn
-            Identity:
-              Headers:
-                - Authorization
+    # API Gateway
+    ApiGateway:
+        Type: AWS::Serverless::Api
+        Properties:
+            StageName: prod
+            GatewayResponses:
+                ACCESS_DENIED:
+                    StatusCode: 403
+                    ResponseTemplates:
+                        application/json: |
+                            {"message":$context.error.messageString,"maintenanceMode": $context.authorizer.maintenanceMode}
+            Auth:
+                DefaultAuthorizer: CustomAuthorizer
+                Authorizers:
+                    CustomAuthorizer:
+                        FunctionArn: !GetAtt CustomAuthorizer.Arn
+                        Identity:
+                            Headers:
+                                - Authorization
 
-  # Lambda Permissions
-  AuthorizerInvokePermission:
-    Type: AWS::Lambda::Permission
-    Properties:
-      FunctionName: !Ref CustomAuthorizer
-      Action: lambda:InvokeFunction
-      Principal: apigateway.amazonaws.com
-      SourceArn: !Sub "${ApiGateway}/authorizers/*"
+    # Lambda Permissions
+    AuthorizerInvokePermission:
+        Type: AWS::Lambda::Permission
+        Properties:
+            FunctionName: !Ref CustomAuthorizer
+            Action: lambda:InvokeFunction
+            Principal: apigateway.amazonaws.com
+            SourceArn: !Sub "${ApiGateway}/authorizers/*"
 
 Outputs:
-  ApiUrl:
-    Description: 'API Gateway endpoint URL'
-    Value: !Sub 'https://${ApiGateway}.execute-api.${AWS::Region}.amazonaws.com/prod'
-    Export:
-      Name: !Sub '${AWS::StackName}-ApiUrl'
+    ApiUrl:
+        Description: 'API Gateway endpoint URL'
+        Value: !Sub 'https://${ApiGateway}.execute-api.${AWS::Region}.amazonaws.com/prod'
+        Export:
+            Name: !Sub '${AWS::StackName}-ApiUrl'
 
-  HelloWorldEndpoint:
-    Description: 'Hello World API endpoint'
-    Value: !Sub 'https://${ApiGateway}.execute-api.${AWS::Region}.amazonaws.com/prod/hello'
-    Export:
-      Name: !Sub '${AWS::StackName}-HelloWorldEndpoint'
+    HelloWorldEndpoint:
+        Description: 'Hello World API endpoint'
+        Value: !Sub 'https://${ApiGateway}.execute-api.${AWS::Region}.amazonaws.com/prod/hello'
+        Export:
+            Name: !Sub '${AWS::StackName}-HelloWorldEndpoint'
