@@ -55,10 +55,10 @@ Resources:
     AuthorizerInvokePermission:
         Type: AWS::Lambda::Permission
         Properties:
-            FunctionName: !Ref CustomAuthorizer
             Action: lambda:InvokeFunction
+            FunctionName: !Ref CustomAuthorizer
             Principal: apigateway.amazonaws.com
-            SourceArn: !Sub "${ApiGateway}/authorizers/*"
+
 
 Outputs:
     ApiUrl:
