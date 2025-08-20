@@ -40,12 +40,14 @@ def lambda_handler(event, context):
     method_arn = event.get("methodArn", "")
 
     # Simple token validation (in production, implement proper validation)
+    customErrorMessage = ""
     if token == "Bearer valid-token":
         effect = "Allow"
         principal_id = "user123"
     else:
         effect = "Deny"
         principal_id = "unauthorized"
+        customErrorMessage = "Invalid token"
 
     # Build the policy response
     policy = {
@@ -60,7 +62,11 @@ def lambda_handler(event, context):
                 }
             ],
         },
-        "context": {"userId": principal_id, "tokenValidated": str(effect == "Allow")},
+        "context": {
+            "userId": principal_id,
+            "tokenValidated": str(effect == "Allow"),
+            "customErrorMessage": f'"{customErrorMessage}"',
+        },
     }
 
     logger.info(f"Authorizer response: {json.dumps(policy)}")

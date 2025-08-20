@@ -41,7 +41,7 @@ Resources:
                     StatusCode: 403
                     ResponseTemplates:
                         application/json: |
-                            {"message":$context.error.messageString,"maintenanceMode": $context.authorizer.maintenanceMode}
+                            {"message":$context.error.messageString,"customErrorMessage": $context.authorizer.customErrorMessage}
             Auth:
                 DefaultAuthorizer: CustomAuthorizer
                 Authorizers:
